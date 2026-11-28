@@ -6,11 +6,13 @@
 
 // 1. AUTHENTICATION CHECK
 
-const loggedIn =
-    localStorage.getItem("campusAdminLoggedIn") === "true" ||
-    sessionStorage.getItem("campusAdminLoggedIn") === "true";
+// 1. AUTHENTICATION CHECK
 
-if (!loggedIn) {
+const adminSession =
+    localStorage.getItem("campusAdmin") ||
+    sessionStorage.getItem("campusAdmin");
+
+if (!adminSession) {
     window.location.replace("login.html");
 }
 
@@ -35,8 +37,8 @@ const logoutBtn = document.getElementById("logoutBtn");
 if (logoutBtn) {
     logoutBtn.addEventListener("click", function () {
         if (confirm("Are you sure you want to logout?")) {
-            localStorage.removeItem("campusAdminLoggedIn");
-            sessionStorage.removeItem("campusAdminLoggedIn");
+            localStorage.removeItem("campusAdmin");
+            sessionStorage.removeItem("campusAdmin");
 
             window.location.replace("login.html");
         }

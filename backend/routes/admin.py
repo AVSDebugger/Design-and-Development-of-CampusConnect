@@ -88,24 +88,52 @@ def get_batches(course_id):
             for row in batches
         ]
     })
+
 @admin_bp.route("/api/admin/dashboard", methods=["GET"])
 def dashboard():
 
     connection = get_db_connection()
     cursor = connection.cursor()
 
+    # Total Alumni
     cursor.execute("SELECT COUNT(*) FROM alumni")
     total_alumni = cursor.fetchone()[0]
 
-    cursor.execute(
-        "SELECT COUNT(*) FROM alumni WHERE verification_status = 'Verified'"
-    )
+    # Verified Alumni
+    cursor.execute("""
+        SELECT COUNT(*) FROM alumni
+        WHERE verification_status = 'Verified'
+    """)
     verified = cursor.fetchone()[0]
 
-    cursor.execute(
-        "SELECT COUNT(*) FROM alumni WHERE verification_status = 'Pending'"
-    )
+    # Pending Alumni
+    cursor.execute("""
+        SELECT COUNT(*) FROM alumni
+        WHERE verification_status = 'Pending'
+    """)
     pending = cursor.fetchone()[0]
+
+    # Rejected Alumni
+    cursor.execute("""
+        SELECT COUNT(*) FROM alumni
+        WHERE verification_status = 'Rejected'
+    """)
+    rejected = cursor.fetchone()[0]
+
+    # Recent 5 Alumni Registrations
+    cursor.execute("""
+        SELECT
+            a.full_name,
+            c.course_name,
+            a.passing_year,
+            a.verification_status
+        FROM alumni a
+        JOIN courses c ON a.course_id = c.course_id
+        ORDER BY a.registered_at DESC
+        LIMIT 5
+    """)
+
+    recent_alumni = cursor.fetchall()
 
     cursor.close()
     connection.close()
@@ -113,8 +141,20 @@ def dashboard():
     return jsonify({
         "total_alumni": total_alumni,
         "verified": verified,
-        "pending": pending
+        "pending": pending,
+        "rejected": rejected,
+
+        "recent_alumni": [
+            {
+                "full_name": row[0],
+                "course_name": row[1],
+                "passing_year": row[2],
+                "verification_status": row[3]
+            }
+            for row in recent_alumni
+        ]
     })
+
 
 # ==================================
 # ADMIN FORGOT PASSWORD - SEND OTP

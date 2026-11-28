@@ -10,12 +10,163 @@ const adminSession =
 
 if (!adminSession) {
     window.location.replace("login.html");
+} else {
+    loadDashboardData();
 }
 
-// Display Current Date
+
+// ==================================
+// LOAD DASHBOARD DATA FROM API
+// ==================================
+
+async function loadDashboardData() {
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/admin/dashboard"
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load dashboard data");
+        }
+
+        const data = await response.json();
+
+        // Update Statistics Cards
+        document.getElementById("totalAlumni").textContent =
+            data.total_alumni ?? 0;
+
+        document.getElementById("verifiedAlumni").textContent =
+            data.verified ?? 0;
+
+        document.getElementById("pendingAlumni").textContent =
+            data.pending ?? 0;
+
+        document.getElementById("rejectedAlumni").textContent =
+            data.rejected ?? 0;
+
+        // Update Recent Alumni Table
+        displayRecentAlumni(data.recent_alumni || []);
+
+    } catch (error) {
+
+        console.error("Dashboard API Error:", error);
+        alert("Unable to load dashboard data. Please check the backend.");
+
+    }
+}
+
+
+// ==================================
+// DISPLAY RECENT ALUMNI
+// ==================================
+
+function displayRecentAlumni(alumniList) {
+
+    const tableBody =
+        document.getElementById("recentAlumniTable");
+
+    if (!tableBody) return;
+
+    tableBody.innerHTML = "";
+
+    if (alumniList.length === 0) {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align:center;">
+                    No alumni registrations found.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    const avatarColors = [
+        "avatar-blue",
+        "avatar-purple",
+        "avatar-orange",
+        "avatar-green",
+        "avatar-pink"
+    ];
+
+    alumniList.forEach(function (alumni, index) {
+
+        const name = alumni.full_name || "Unknown";
+        const course = alumni.course_name || "-";
+        const batch = alumni.passing_year || "-";
+        const status = alumni.verification_status || "Pending";
+
+        const initials = name
+            .split(" ")
+            .filter(Boolean)
+            .map(part => part.charAt(0))
+            .slice(0, 2)
+            .join("")
+            .toUpperCase();
+
+        const statusClass = status.toLowerCase();
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>
+                <div class="table-user">
+                    <div class="user-avatar ${avatarColors[index % avatarColors.length]}">
+                        ${initials}
+                    </div>
+                    <span>${escapeHTML(name)}</span>
+                </div>
+            </td>
+
+            <td>${escapeHTML(String(course))}</td>
+
+            <td>${escapeHTML(String(batch))}</td>
+
+            <td>
+                <span class="status ${escapeHTML(statusClass)}">
+                    ${escapeHTML(status)}
+                </span>
+            </td>
+        `;
+
+        tableBody.appendChild(row);
+
+    });
+
+}
+
+
+// Safely display database text in HTML
+function escapeHTML(value) {
+
+    return value.replace(/[&<>"']/g, function (character) {
+
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+
+    });
+
+}
+
+
+// ==================================
+// DISPLAY CURRENT DATE
+// ==================================
+
 const dateElement = document.getElementById("currentDate");
 
 if (dateElement) {
+
     dateElement.textContent = new Date().toLocaleDateString(
         "en-IN",
         {
@@ -24,16 +175,17 @@ if (dateElement) {
             year: "numeric"
         }
     );
+
 }
 
-// Logout Function
-const logoutBtn = document.getElementById("logoutBtn");
 
-logoutBtn.addEventListener("click", function () {
+// ==================================
+// LOGOUT FUNCTION
+// ==================================
 
-    const confirmLogout = confirm("Are you sure you want to logout?");
+function logoutAdmin() {
 
-    if (confirmLogout) {
+    if (confirm("Are you sure you want to logout?")) {
 
         localStorage.removeItem("campusAdmin");
         sessionStorage.removeItem("campusAdmin");
@@ -42,19 +194,35 @@ logoutBtn.addEventListener("click", function () {
 
     }
 
-});
+}
 
-// Sidebar Toggle for Mobile
+const logoutBtn = document.getElementById("logoutBtn");
+
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", logoutAdmin);
+}
+
+
+// ==================================
+// SIDEBAR TOGGLE FOR MOBILE
+// ==================================
+
 const menuToggle = document.getElementById("menuToggle");
 const sidebar = document.getElementById("sidebar");
 
-menuToggle.addEventListener("click", function () {
+if (menuToggle && sidebar) {
 
-    sidebar.classList.toggle("show");
+    menuToggle.addEventListener("click", function () {
+        sidebar.classList.toggle("show");
+    });
 
-});
+}
 
-// Dashboard Navigation
+
+// ==================================
+// DASHBOARD NAVIGATION
+// ==================================
+
 function navigateToPage(page) {
 
     const pages = {
@@ -66,14 +234,17 @@ function navigateToPage(page) {
     };
 
     if (pages[page] && pages[page] !== "#") {
+
         window.location.href = pages[page];
+
     } else if (page === "settings") {
+
         alert("Settings page will be developed in a future phase.");
+
     }
 
 }
 
-// Sidebar Navigation
 document.querySelectorAll("[data-page]").forEach(function (item) {
 
     item.addEventListener("click", function (event) {
@@ -88,13 +259,17 @@ document.querySelectorAll("[data-page]").forEach(function (item) {
 
 });
 
-// View All Alumni Buttons
-const viewAlumniBtn = document.getElementById("viewAlumniBtn");
-const viewAllBtn = document.getElementById("viewAllBtn");
+
+// ==================================
+// VIEW ALL ALUMNI BUTTONS
+// ==================================
 
 function openAlumniList() {
     window.location.href = "alumni-list.html";
 }
+
+const viewAlumniBtn = document.getElementById("viewAlumniBtn");
+const viewAllBtn = document.getElementById("viewAllBtn");
 
 if (viewAlumniBtn) {
     viewAlumniBtn.addEventListener("click", openAlumniList);
@@ -104,9 +279,10 @@ if (viewAllBtn) {
     viewAllBtn.addEventListener("click", openAlumniList);
 }
 
-/* =========================================
-   ADMIN PROFILE INTERACTION
-========================================= */
+
+// ==================================
+// ADMIN PROFILE INTERACTION
+// ==================================
 
 (function () {
 
@@ -142,12 +318,11 @@ if (viewAllBtn) {
             !profileDropdown.contains(event.target) &&
             !profileButton.contains(event.target)
         ) {
+
             profileDropdown.hidden = true;
 
-            profileButton.setAttribute(
-                "aria-expanded",
-                "false"
-            );
+            profileButton.setAttribute("aria-expanded", "false");
+
         }
 
     });
@@ -159,34 +334,23 @@ if (viewAllBtn) {
 
             profileDropdown.hidden = true;
 
-            profileButton.setAttribute(
-                "aria-expanded",
-                "false"
-            );
+            profileButton.setAttribute("aria-expanded", "false");
 
         }
 
     });
 
-    // Logout
+    // Profile Logout
     if (profileLogout) {
-
-        profileLogout.addEventListener("click", function () {
-
-            if (confirm("Are you sure you want to logout?")) {
-                localStorage.removeItem("campusAdmin");
-                sessionStorage.removeItem("campusAdmin");
-                window.location.replace("login.html");
-
-            }
-
-        });
-
+        profileLogout.addEventListener("click", logoutAdmin);
     }
 
 })();
 
-// DASHBOARD ALUMNI APPROVAL ACTIONS
+
+// ==================================
+// ALUMNI APPROVAL ACTIONS
+// ==================================
 
 document.addEventListener("click", function (event) {
 
@@ -210,13 +374,11 @@ document.addEventListener("click", function (event) {
 
     if (!confirmed) return;
 
-    // Update status
     const statusCell = row.cells[3];
 
     statusCell.innerHTML =
         `<span class="status ${newStatus.toLowerCase()}">${newStatus}</span>`;
 
-    // Update action buttons
     row.cells[4].innerHTML =
         '<span class="action-complete">Completed</span>';
 

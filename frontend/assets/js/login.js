@@ -87,10 +87,9 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Forgot Password
-    document.getElementById("forgotPassword")
-        .addEventListener("click", function (event) {
-            event.preventDefault();
-            alert("Please contact your system administrator to reset your password.");
-        });
+    document.getElementById("forgotPassword").addEventListener("click", function (event) {
+    event.preventDefault();
+    window.location.href = "forgot-password.html";
+});
 
 });
