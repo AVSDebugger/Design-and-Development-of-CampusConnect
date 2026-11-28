@@ -151,15 +151,17 @@
             <div class="verification-summary">
                 <div class="verification-box">
                     <span>Pending Requests</span>
-                    <h2 id="pendingCount">3</h2>
+                    <h2 id="pendingCount">0</h2>
                 </div>
+
                 <div class="verification-box">
                     <span>Verified</span>
-                    <h2 id="verifiedCount">1</h2>
+                    <h2 id="verifiedCount">0</h2>
                 </div>
+
                 <div class="verification-box">
                     <span>Rejected</span>
-                    <h2 id="rejectedCount">1</h2>
+                    <h2 id="rejectedCount">0</h2>
                 </div>
             </div>
 
@@ -168,7 +170,7 @@
                 <div class="card-heading">
                     <div>
                         <h3>Registration Requests</h3>
-                        <p>Approve or reject the following demo applications.</p>
+                        <p>Review and manage actual alumni registration requests.</p>
                     </div>
                     <select id="verificationFilter" class="filter-select">
                         <option value="">All Status</option>
@@ -191,62 +193,13 @@
                             </tr>
                         </thead>
 
-                        <tbody>
-                            <tr data-status="Pending">
-                                <td>Rahul Sharma</td>
-                                <td>rahul@gmail.com</td>
-                                <td>BCA</td>
-                                <td>2022</td>
-                                <td><span class="status pending">Pending</span></td>
-                                <td>
-                                    <button class="small-action approve-btn">Approve</button>
-                                    <button class="small-action reject-btn">Reject</button>
-                                </td>
-                            </tr>
-
-                            <tr data-status="Pending">
-                                <td>Sneha Kulkarni</td>
-                                <td>sneha@gmail.com</td>
-                                <td>BCA</td>
-                                <td>2021</td>
-                                <td><span class="status pending">Pending</span></td>
-                                <td>
-                                    <button class="small-action approve-btn">Approve</button>
-                                    <button class="small-action reject-btn">Reject</button>
-                                </td>
-                            </tr>
-
-                            <tr data-status="Verified">
-                                <td>Ananya Patil</td>
-                                <td>ananya@gmail.com</td>
-                                <td>B.Sc CS</td>
-                                <td>2023</td>
-                                <td><span class="status verified">Verified</span></td>
-                                <td><span class="action-complete">Completed</span></td>
-                            </tr>
-
-                            <tr data-status="Rejected">
-                                <td>Priya Gupta</td>
-                                <td>priya@gmail.com</td>
-                                <td>BCA</td>
-                                <td>2024</td>
-                                <td><span class="status rejected">Rejected</span></td>
-                                <td><span class="action-complete">Completed</span></td>
-                            </tr>
-
-                            <tr data-status="Pending">
-                                <td>Rohit Deshmukh</td>
-                                <td>rohit@gmail.com</td>
-                                <td>MCA</td>
-                                <td>2024</td>
-                                <td><span class="status pending">Pending</span></td>
-                                <td>
-                                    <button class="small-action approve-btn">Approve</button>
-                                    <button class="small-action reject-btn">Reject</button>
-                                </td>
-                            </tr>
-
-                        </tbody>
+                        <tbody id="verificationTableBody">
+    <tr>
+        <td colspan="6" style="text-align:center;">
+            Loading alumni records...
+        </td>
+    </tr>
+</tbody>
                     </table>
                 </div>
 

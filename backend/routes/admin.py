@@ -480,3 +480,142 @@ def reset_admin_password():
 
         if connection:
             connection.close()
+    
+
+# ==================================
+# ADMIN - GET ALUMNI VERIFICATION LIST
+# ==================================
+
+@admin_bp.route("/api/admin/verification", methods=["GET"])
+def get_verification_list():
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT
+                a.alumni_id,
+                a.full_name,
+                a.email,
+                c.course_name,
+                a.passing_year,
+                a.verification_status
+            FROM alumni a
+            JOIN courses c ON a.course_id = c.course_id
+            ORDER BY a.registered_at DESC
+        """)
+
+        records = cursor.fetchall()
+
+        return jsonify({
+            "status": "success",
+            "alumni": [
+                {
+                    "alumni_id": row[0],
+                    "full_name": row[1],
+                    "email": row[2],
+                    "course_name": row[3],
+                    "passing_year": row[4],
+                    "verification_status": row[5]
+                }
+                for row in records
+            ]
+        }), 200
+
+    except Exception as e:
+        print("Verification List Error:", e)
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to fetch verification records"
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+# ==================================
+# ADMIN - APPROVE OR REJECT ALUMNI
+# ==================================
+
+@admin_bp.route(
+    "/api/admin/verification/<int:alumni_id>",
+    methods=["POST"]
+)
+def update_alumni_verification(alumni_id):
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({
+            "status": "error",
+            "message": "Invalid request"
+        }), 400
+
+    new_status = data.get("status", "").strip()
+
+    if new_status not in ["Verified", "Rejected"]:
+        return jsonify({
+            "status": "error",
+            "message": "Invalid verification status"
+        }), 400
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        cursor.execute(
+            "SELECT alumni_id FROM alumni WHERE alumni_id = %s",
+            (alumni_id,)
+        )
+
+        if not cursor.fetchone():
+            return jsonify({
+                "status": "error",
+                "message": "Alumni record not found"
+            }), 404
+
+        cursor.execute(
+            """
+            UPDATE alumni
+            SET verification_status = %s
+            WHERE alumni_id = %s
+            """,
+            (new_status, alumni_id)
+        )
+
+        connection.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": f"Alumni registration {new_status.lower()} successfully."
+        }), 200
+
+    except Exception as e:
+        if connection:
+            connection.rollback()
+
+        print("Verification Update Error:", e)
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to update verification status"
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()

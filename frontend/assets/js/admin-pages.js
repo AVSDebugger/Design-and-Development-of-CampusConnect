@@ -4,7 +4,6 @@
    Demo frontend data only
 ========================================= */
 
-// 1. AUTHENTICATION CHECK
 
 // 1. AUTHENTICATION CHECK
 
@@ -420,77 +419,201 @@ if (experienceContainer) {
 }
 
 
+
 // =========================================
-// 13. VERIFICATION ACTIONS AND FILTER
+// 13. VERIFICATION - MYSQL API INTEGRATION
 // =========================================
 
 const verificationTableBody =
-    document.querySelector("#verificationTable tbody");
+    document.getElementById("verificationTableBody");
 
 const verificationStatusFilter =
     document.getElementById("verificationFilter");
 
 
-// UPDATE VERIFICATION COUNTS
+// Load alumni records from Flask API
+async function loadVerificationRecords() {
 
-function updateVerificationCounts() {
     if (!verificationTableBody) return;
 
-    const counts = {
-        Pending: 0,
-        Verified: 0,
-        Rejected: 0
-    };
+    try {
 
-    verificationTableBody.querySelectorAll("tr").forEach(row => {
-        const status = row.dataset.status;
+        verificationTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    Loading records...
+                </td>
+            </tr>
+        `;
 
-        if (Object.prototype.hasOwnProperty.call(counts, status)) {
-            counts[status]++;
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/admin/verification"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to load records");
         }
-    });
 
-    const pendingCount = document.getElementById("pendingCount");
-    const verifiedCount = document.getElementById("verifiedCount");
-    const rejectedCount = document.getElementById("rejectedCount");
+        displayVerificationRecords(data.alumni || []);
 
-    if (pendingCount) {
-        pendingCount.textContent = counts.Pending;
-    }
+    } catch (error) {
 
-    if (verifiedCount) {
-        verifiedCount.textContent = counts.Verified;
-    }
+        console.error("Verification API Error:", error);
 
-    if (rejectedCount) {
-        rejectedCount.textContent = counts.Rejected;
+        verificationTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    Unable to load alumni records.
+                </td>
+            </tr>
+        `;
+
     }
 }
 
 
-// FILTER VERIFICATION RECORDS
+// Display records in table
+function displayVerificationRecords(alumniList) {
 
-function filterVerification() {
+    if (!verificationTableBody) return;
+
+    verificationTableBody.innerHTML = "";
+
+    if (alumniList.length === 0) {
+
+        verificationTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    No alumni registrations found.
+                </td>
+            </tr>
+        `;
+
+        updateVerificationCounts([]);
+        return;
+    }
+
+    alumniList.forEach(function (alumni) {
+
+        const row = document.createElement("tr");
+
+        row.dataset.status = alumni.verification_status;
+        row.dataset.alumniId = alumni.alumni_id;
+
+        const values = [
+            alumni.full_name,
+            alumni.email,
+            alumni.course_name,
+            alumni.passing_year
+        ];
+
+        values.forEach(function (value) {
+
+            const cell = document.createElement("td");
+            cell.textContent = value ?? "-";
+            row.appendChild(cell);
+
+        });
+
+        // Status column
+        const statusCell = document.createElement("td");
+        const statusBadge = document.createElement("span");
+
+        statusBadge.className =
+            "status " + alumni.verification_status.toLowerCase();
+
+        statusBadge.textContent = alumni.verification_status;
+
+        statusCell.appendChild(statusBadge);
+        row.appendChild(statusCell);
+
+        // Action column
+        const actionCell = document.createElement("td");
+
+        if (alumni.verification_status === "Pending") {
+
+            const approveButton = document.createElement("button");
+            approveButton.className = "small-action approve-btn";
+            approveButton.textContent = "Approve";
+
+            const rejectButton = document.createElement("button");
+            rejectButton.className = "small-action reject-btn";
+            rejectButton.textContent = "Reject";
+
+            actionCell.appendChild(approveButton);
+            actionCell.appendChild(rejectButton);
+
+        } else {
+
+            const completed = document.createElement("span");
+            completed.className = "action-complete";
+            completed.textContent = "Completed";
+
+            actionCell.appendChild(completed);
+
+        }
+
+        row.appendChild(actionCell);
+
+        verificationTableBody.appendChild(row);
+
+    });
+
+    updateVerificationCounts(alumniList);
+    filterVerificationRecords();
+
+}
+
+
+// Update summary counts
+function updateVerificationCounts(alumniList) {
+
+    const pending = alumniList.filter(
+        item => item.verification_status === "Pending"
+    ).length;
+
+    const verified = alumniList.filter(
+        item => item.verification_status === "Verified"
+    ).length;
+
+    const rejected = alumniList.filter(
+        item => item.verification_status === "Rejected"
+    ).length;
+
+    document.getElementById("pendingCount").textContent = pending;
+    document.getElementById("verifiedCount").textContent = verified;
+    document.getElementById("rejectedCount").textContent = rejected;
+
+}
+
+
+// Filter records
+function filterVerificationRecords() {
+
     if (!verificationTableBody) return;
 
     const selectedStatus = verificationStatusFilter
         ? verificationStatusFilter.value
         : "";
 
-    verificationTableBody.querySelectorAll("tr").forEach(row => {
+    verificationTableBody.querySelectorAll("tr").forEach(function (row) {
+
         const matchesStatus =
             !selectedStatus || row.dataset.status === selectedStatus;
 
         row.style.display = matchesStatus ? "" : "none";
+
     });
+
 }
 
 
-// APPROVE AND REJECT REGISTRATIONS
-
+// Approve / Reject using Flask API
 if (verificationTableBody) {
 
-    verificationTableBody.addEventListener("click", function (event) {
+    verificationTableBody.addEventListener("click", async function (event) {
 
         const button = event.target.closest(
             ".approve-btn, .reject-btn"
@@ -500,54 +623,76 @@ if (verificationTableBody) {
 
         const row = button.closest("tr");
 
-        if (!row) return;
+        const alumniId = row.dataset.alumniId;
 
         const newStatus = button.classList.contains("approve-btn")
             ? "Verified"
             : "Rejected";
 
         const confirmed = confirm(
-            `Are you sure you want to ${newStatus.toLowerCase()} this registration?`
+            `Are you sure you want to ${newStatus.toLowerCase()} this alumni?`
         );
 
         if (!confirmed) return;
 
-        // Update row status
-        row.dataset.status = newStatus;
+        button.disabled = true;
 
-        // Update status column
-        if (row.cells[4]) {
-            row.cells[4].innerHTML =
-                `<span class="status ${newStatus.toLowerCase()}">${newStatus}</span>`;
+        try {
+
+            const response = await fetch(
+                `http://127.0.0.1:5000/api/admin/verification/${alumniId}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to update status"
+                );
+            }
+
+            alert(result.message);
+
+            // Reload latest data from MySQL
+            await loadVerificationRecords();
+
+        } catch (error) {
+
+            console.error("Verification Update Error:", error);
+
+            alert(error.message || "Unable to update verification.");
+
+            button.disabled = false;
+
         }
 
-        // Update action column
-        if (row.cells[5]) {
-            row.cells[5].innerHTML =
-                '<span class="action-complete">Completed</span>';
-        }
-
-        // Refresh counts and filters
-        updateVerificationCounts();
-        filterVerification();
-
-        alert(
-            `Registration ${newStatus.toLowerCase()} successfully!`
-        );
     });
 
-    updateVerificationCounts();
 }
 
 
-// VERIFICATION STATUS FILTER EVENT
-
+// Status filter event
 if (verificationStatusFilter) {
+
     verificationStatusFilter.addEventListener(
         "change",
-        filterVerification
+        filterVerificationRecords
     );
+
 }
+
+
+// Load records when Verification page opens
+loadVerificationRecords();
 
 
 /* =========================================
@@ -626,8 +771,8 @@ if (verificationStatusFilter) {
 
             if (confirmLogout) {
 
-                localStorage.removeItem("campusAdminLoggedIn");
-                sessionStorage.removeItem("campusAdminLoggedIn");
+                localStorage.removeItem("campusAdmin");
+                sessionStorage.removeItem("campusAdmin");
 
                 window.location.replace("login.html");
 
