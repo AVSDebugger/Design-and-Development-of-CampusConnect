@@ -5,7 +5,7 @@ const passwordForm = document.getElementById("passwordForm");
 
 const message = document.getElementById("resetMessage");
 
-let resetToken = null;
+
 
 function showStep(stepId) {
     document.querySelectorAll(".reset-step").forEach(step => {
@@ -27,7 +27,7 @@ emailForm.addEventListener("submit", async function (e) {
     const email = document.getElementById("resetEmail").value.trim();
 
     try {
-        const response = await fetch("/api/alumni/forgot-password", {
+        const response = await fetch("http://127.0.0.1:5000/api/alumni/forgot-password", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -61,7 +61,7 @@ otpForm.addEventListener("submit", async function (e) {
     const otp = document.getElementById("otp").value.trim();
 
     try {
-        const response = await fetch("/api/alumni/verify-reset-otp", {
+        const response = await fetch("http://127.0.0.1:5000/api/alumni/verify-otp", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -75,12 +75,7 @@ otpForm.addEventListener("submit", async function (e) {
             throw new Error(data.message || "Invalid or expired OTP.");
         }
 
-        // Backend should return a short-lived reset token.
-        resetToken = data.reset_token;
-
-        if (!resetToken) {
-            throw new Error("Reset verification could not be completed.");
-        }
+        
 
         showMessage("Email verified successfully!", true);
         showStep("passwordStep");
@@ -111,15 +106,16 @@ passwordForm.addEventListener("submit", async function (e) {
     }
 
     try {
-        const response = await fetch("/api/alumni/reset-password", {
+        const response = await fetch("http://127.0.0.1:5000/api/alumni/reset-password", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                reset_token: resetToken,
-                new_password: newPassword
-            })
+    email: document.getElementById("resetEmail").value.trim(),
+    new_password: newPassword,
+    confirm_password: confirmPassword
+})
         });
 
         const data = await response.json();

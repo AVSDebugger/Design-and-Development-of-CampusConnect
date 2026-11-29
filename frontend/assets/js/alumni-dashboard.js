@@ -1,15 +1,7 @@
 
-/* =========================================
-   CAMPUSCONNECT - ALUMNI DASHBOARD
-   Dashboard Data and Functionality
-========================================= */
+document.addEventListener("DOMContentLoaded", async function () {
 
-document.addEventListener("DOMContentLoaded", function () {
-
-    // -------------------------------------
-    // 1. GET LOGGED-IN ALUMNI
-    // -------------------------------------
-
+    // Get logged-in alumni
     let alumni = {};
 
     try {
@@ -17,96 +9,101 @@ document.addEventListener("DOMContentLoaded", function () {
             localStorage.getItem("campusconnectLoggedInAlumni")
         ) || {};
     } catch (error) {
-        console.error("Unable to load alumni details:", error);
+        console.error("Unable to load alumni:", error);
     }
 
-    // -------------------------------------
-    // 2. UPDATE ALUMNI INFORMATION
-    // -------------------------------------
-
-    const welcomeName = document.getElementById("welcomeName");
-    const summaryName = document.getElementById("summaryName");
-    const summaryEmail = document.getElementById("summaryEmail");
-    const summaryCourse = document.getElementById("summaryCourse");
-    const summaryYear = document.getElementById("summaryYear");
-    const summaryRole = document.getElementById("summaryRole");
-
-    if (welcomeName) {
-        welcomeName.textContent = alumni.name || "Alumni";
+    if (!alumni.alumni_id) {
+        alert("Please login first.");
+        window.location.href = "login.html";
+        return;
     }
 
-    if (summaryName) {
-        summaryName.textContent = alumni.name || "Alumni";
-    }
-
-    if (summaryEmail) {
-        summaryEmail.textContent = alumni.email || "Not provided";
-    }
-
-    if (summaryCourse) {
-        summaryCourse.textContent = alumni.course || "Not provided";
-    }
-
-    if (summaryYear) {
-        summaryYear.textContent = alumni.passingYear || "Not provided";
-    }
-
-    if (summaryRole) {
-        summaryRole.textContent = alumni.designation ||
-            "Alumni Member";
-    }
-
-    // -------------------------------------
-    // 3. UPDATE PROFILE AVATAR
-    // -------------------------------------
-
-    const profileAvatar = document.getElementById("profileAvatar");
-
-    if (profileAvatar) {
-        profileAvatar.textContent = getInitials(alumni.name);
-    }
-
-    // -------------------------------------
-    // 4. GENERATE INITIALS
-    // -------------------------------------
-
+    // Generate initials
     function getInitials(name) {
-
-        if (!name || typeof name !== "string") {
-            return "A";
-        }
+        if (!name) return "A";
 
         return name.trim()
             .split(/\s+/)
             .slice(0, 2)
-            .map(word => word.charAt(0).toUpperCase())
+            .map(word => word[0].toUpperCase())
             .join("");
     }
 
-    // -------------------------------------
-    // 5. DASHBOARD STATISTICS
-    // -------------------------------------
+    try {
 
-   // -------------------------------------
-// 5. DASHBOARD STATISTICS
-// -------------------------------------
+        // Fetch profile from Flask backend
+        const response = await fetch(
+            `http://127.0.0.1:5000/api/alumni/profile/${alumni.alumni_id}`
+        );
 
-const stats = {
-    upcomingEvents: 3
-};
+        const result = await response.json();
 
-const eventsCount =
-    document.getElementById("eventsCount");
+        if (!response.ok) {
+            throw new Error(result.message || "Unable to load profile.");
+        }
 
-if (eventsCount) {
-    eventsCount.textContent = stats.upcomingEvents;
-}
-    // -------------------------------------
-    // 6. DISPLAY WELCOME MESSAGE
-    // -------------------------------------
+        const profile = result.profile;
 
-    console.log(
-        "CampusConnect Alumni Dashboard loaded successfully."
-    );
+        // Update localStorage with latest profile
+        alumni = {
+            ...alumni,
+            name: profile.name,
+            email: profile.email,
+            course: profile.course,
+            passingYear: profile.passingYear
+        };
+
+        localStorage.setItem(
+            "campusconnectLoggedInAlumni",
+            JSON.stringify(alumni)
+        );
+
+        // Header details
+        document.getElementById("headerUserName").textContent =
+            profile.name;
+
+        document.getElementById("headerAvatar").textContent =
+            getInitials(profile.name);
+
+        // Welcome section
+        document.getElementById("welcomeName").textContent =
+            profile.name;
+
+        // Professional snapshot
+        document.getElementById("summaryName").textContent =
+            profile.name;
+
+        document.getElementById("summaryEmail").textContent =
+            profile.email || "Not provided";
+
+        document.getElementById("summaryCourse").textContent =
+            profile.course || "Not provided";
+
+        document.getElementById("summaryYear").textContent =
+            profile.passingYear || "Not provided";
+
+        // Latest work designation
+        const experiences = profile.workExperiences || [];
+
+        const latestExperience =
+            experiences.length > 0
+                ? experiences[experiences.length - 1]
+                : null;
+
+        document.getElementById("summaryRole").textContent =
+            latestExperience?.designation || "Alumni Member";
+
+        // Profile avatar
+        document.getElementById("profileAvatar").textContent =
+            getInitials(profile.name);
+
+        console.log("Dashboard profile loaded successfully.");
+
+    } catch (error) {
+
+        console.error("Dashboard Error:", error);
+        alert("Unable to load dashboard profile: " + error.message);
+
+    }
 
 });

@@ -21,7 +21,7 @@ def send_otp_email(receiver_email, otp):
     message["To"] = receiver_email
 
     message.set_content(f"""
-Hello Admin,
+Hello,
 
 Your CampusConnect password reset OTP is: {otp}
 

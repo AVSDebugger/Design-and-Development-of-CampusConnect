@@ -1,13 +1,16 @@
 
 from flask import Blueprint, request, jsonify
 from config import get_db_connection
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 import re
 import mysql.connector
 import os
 import uuid
 from werkzeug.utils import secure_filename
 from flask import send_from_directory
+from datetime import datetime, timedelta
+import secrets
+from email_service import send_otp_email
 
 alumni_bp = Blueprint("alumni", __name__)
 
@@ -642,6 +645,308 @@ def remove_profile_photo(alumni_id):
         return jsonify({
             "status": "error",
             "message": "Unable to remove profile photo."
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+# =========================================
+# ALUMNI FORGOT PASSWORD - SEND OTP
+# =========================================
+
+@alumni_bp.route("/api/alumni/forgot-password", methods=["POST"])
+def alumni_forgot_password():
+
+    data = request.get_json()
+
+    email = data.get("email", "").strip().lower() if data else ""
+
+    if not email:
+        return jsonify({
+            "status": "error",
+            "message": "Email is required"
+        }), 400
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        # Find alumni account
+        cursor.execute(
+            "SELECT alumni_id FROM alumni WHERE email = %s",
+            (email,)
+        )
+
+        alumni = cursor.fetchone()
+
+        if not alumni:
+            return jsonify({
+                "status": "error",
+                "message": "No alumni account found with this email"
+            }), 404
+
+        alumni_id = alumni[0]
+
+        # Generate 6-digit OTP
+        otp = str(secrets.randbelow(900000) + 100000)
+
+        # Hash OTP
+        otp_hash = generate_password_hash(otp)
+
+        # OTP expiry: 5 minutes
+        expires_at = datetime.now() + timedelta(minutes=5)
+
+        # Delete previous OTP
+        cursor.execute(
+            "DELETE FROM alumni_password_resets WHERE alumni_id = %s",
+            (alumni_id,)
+        )
+
+        # Store new OTP
+        cursor.execute("""
+            INSERT INTO alumni_password_resets
+            (alumni_id, otp_hash, expires_at)
+            VALUES (%s, %s, %s)
+        """, (alumni_id, otp_hash, expires_at))
+
+        # Send OTP to alumni registered email
+        send_otp_email(email, otp)
+
+        connection.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "OTP sent successfully to your registered email"
+        }), 200
+
+    except Exception as e:
+
+        if connection:
+            connection.rollback()
+
+        print("Alumni Forgot Password Error:", e)
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to send OTP. Please try again."
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+# =========================================
+# ALUMNI FORGOT PASSWORD - VERIFY OTP
+# =========================================
+
+@alumni_bp.route("/api/alumni/verify-otp", methods=["POST"])
+def alumni_verify_otp():
+
+    data = request.get_json()
+
+    email = data.get("email", "").strip().lower() if data else ""
+    otp = data.get("otp", "").strip() if data else ""
+
+    if not email or not otp:
+        return jsonify({
+            "status": "error",
+            "message": "Email and OTP are required"
+        }), 400
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        # Find latest OTP for this alumni
+        cursor.execute("""
+            SELECT
+                apr.reset_id,
+                apr.otp_hash,
+                apr.expires_at,
+                apr.attempts
+            FROM alumni_password_resets apr
+            JOIN alumni a ON apr.alumni_id = a.alumni_id
+            WHERE a.email = %s
+            ORDER BY apr.reset_id DESC
+            LIMIT 1
+        """, (email,))
+
+        reset_data = cursor.fetchone()
+
+        if not reset_data:
+            return jsonify({
+                "status": "error",
+                "message": "OTP not found. Please request a new OTP."
+            }), 404
+
+        reset_id, otp_hash, expires_at, attempts = reset_data
+
+        # Check maximum attempts
+        if attempts >= 5:
+            return jsonify({
+                "status": "error",
+                "message": "Maximum OTP attempts exceeded. Request a new OTP."
+            }), 400
+
+        # Check OTP expiry
+        if expires_at <= datetime.now():
+            return jsonify({
+                "status": "error",
+                "message": "OTP expired. Please request a new OTP."
+            }), 400
+
+        # Verify OTP
+        if not check_password_hash(otp_hash, otp):
+
+            cursor.execute("""
+                UPDATE alumni_password_resets
+                SET attempts = attempts + 1
+                WHERE reset_id = %s
+            """, (reset_id,))
+
+            connection.commit()
+
+            return jsonify({
+                "status": "error",
+                "message": "Invalid OTP"
+            }), 400
+
+        # Mark OTP as verified
+        cursor.execute("""
+            UPDATE alumni_password_resets
+            SET verified_at = NOW()
+            WHERE reset_id = %s
+        """, (reset_id,))
+
+        connection.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "OTP verified successfully"
+        }), 200
+
+    except Exception as e:
+
+        if connection:
+            connection.rollback()
+
+        print("Alumni Verify OTP Error:", e)
+
+        return jsonify({
+            "status": "error",
+            "message": "OTP verification failed"
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+# =========================================
+# ALUMNI FORGOT PASSWORD - RESET PASSWORD
+# =========================================
+
+@alumni_bp.route("/api/alumni/reset-password", methods=["POST"])
+def alumni_reset_password():
+
+    data = request.get_json()
+
+    email = data.get("email", "").strip().lower() if data else ""
+    new_password = data.get("new_password", "") if data else ""
+    confirm_password = data.get("confirm_password", "") if data else ""
+
+    if not all([email, new_password, confirm_password]):
+        return jsonify({
+            "status": "error",
+            "message": "All fields are required"
+        }), 400
+
+    if new_password != confirm_password:
+        return jsonify({
+            "status": "error",
+            "message": "Passwords do not match"
+        }), 400
+
+    if len(new_password) < 8:
+        return jsonify({
+            "status": "error",
+            "message": "Password must contain at least 8 characters"
+        }), 400
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        # Find verified OTP
+        cursor.execute("""
+            SELECT apr.reset_id, apr.alumni_id
+            FROM alumni_password_resets apr
+            JOIN alumni a ON apr.alumni_id = a.alumni_id
+            WHERE a.email = %s
+              AND apr.verified_at IS NOT NULL
+              AND apr.expires_at >= NOW()
+            ORDER BY apr.reset_id DESC
+            LIMIT 1
+        """, (email,))
+
+        reset_data = cursor.fetchone()
+
+        if not reset_data:
+            return jsonify({
+                "status": "error",
+                "message": "OTP verification expired or not completed. Please verify OTP again."
+            }), 400
+
+        reset_id, alumni_id = reset_data
+
+        # Hash new password
+        hashed_password = generate_password_hash(new_password)
+
+        # Update alumni password
+        cursor.execute("""
+            UPDATE alumni
+            SET password_hash = %s
+            WHERE alumni_id = %s
+        """, (hashed_password, alumni_id))
+
+        # Delete used OTP
+        cursor.execute("""
+            DELETE FROM alumni_password_resets
+            WHERE reset_id = %s
+        """, (reset_id,))
+
+        connection.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Password reset successfully. Please login with your new password."
+        }), 200
+
+    except Exception as e:
+
+        if connection:
+            connection.rollback()
+
+        print("Alumni Reset Password Error:", e)
+
+        return jsonify({
+            "status": "error",
+            "message": "Unable to reset password. Please try again."
         }), 500
 
     finally:
