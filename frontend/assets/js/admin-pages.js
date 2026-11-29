@@ -857,13 +857,43 @@ if (statusElement) {
     statusElement.className = "status " + status.toLowerCase();
 }
 
-        setText(
-            "profileInitials",
-            alumni.name
-                .split(" ")
-                .map(n => n[0])
-                .join("")
-        );
+       // DISPLAY ALUMNI INITIALS
+const initials = (alumni.name || "A")
+    .split(" ")
+    .filter(Boolean)
+    .map(n => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+setText("profileInitials", initials);
+
+// DISPLAY ALUMNI PROFILE PHOTO
+const profilePhoto = document.getElementById("profilePhoto");
+const profileInitials = document.getElementById("profileInitials");
+
+if (profilePhoto && profileInitials) {
+
+    if (alumni.profile_photo) {
+
+        profilePhoto.onerror = function () {
+            this.style.display = "none";
+            profileInitials.style.display = "block";
+        };
+
+        profilePhoto.src =
+            `http://127.0.0.1:5000/api/alumni/photo/${encodeURIComponent(alumni.profile_photo)}`;
+
+        profilePhoto.style.display = "block";
+        profileInitials.style.display = "none";
+
+    } else {
+
+        profilePhoto.style.display = "none";
+        profileInitials.style.display = "block";
+
+    }
+}
 
         setText("detailName", alumni.name);
         setText("detailEmail", alumni.email);
