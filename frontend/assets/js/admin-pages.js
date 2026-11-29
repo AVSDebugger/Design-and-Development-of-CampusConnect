@@ -15,6 +15,57 @@ if (!adminSession) {
     window.location.replace("login.html");
 }
 
+// 1A. LOAD LOGGED-IN ADMIN PROFILE
+
+function loadAdminProfile() {
+
+    if (!adminSession) return;
+
+    try {
+
+        const admin = JSON.parse(adminSession);
+
+        const fullName = admin.name || "Admin";
+        const email = admin.email || "-";
+        const role = admin.role || "Admin";
+        const department = admin.department || "-";
+        const accountStatus = admin.account_status || "-";
+
+        const initials = fullName
+            .split(" ")
+            .filter(Boolean)
+            .map(part => part.charAt(0))
+            .slice(0, 2)
+            .join("")
+            .toUpperCase();
+
+        const setText = (id, value) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value;
+        };
+
+        setText("adminTopName", fullName);
+        setText("adminTopRole", role);
+        setText("adminTopAvatar", initials);
+
+        setText("adminDropdownName", fullName);
+        setText("adminDropdownRole", role);
+        setText("adminDropdownAvatar", initials);
+
+        setText("adminFullName", fullName);
+        setText("adminEmail", email);
+        setText("adminRole", role);
+        setText("adminDepartment", department);
+        setText("adminAccountStatus", accountStatus);
+
+    } catch (error) {
+        console.error("Admin Profile Error:", error);
+    }
+}
+
+loadAdminProfile();
+
+
 
 // 2. DISPLAY CURRENT DATE
 
@@ -386,7 +437,57 @@ function displayAlumniRecords(alumniList) {
         row.dataset.course = alumni.course_name || "";
         row.dataset.batch = String(alumni.passing_year || "");
         row.dataset.status = alumni.verification_status || "";
+        // PROFILE PHOTO CELL
+const profileCell = document.createElement("td");
 
+const avatar = document.createElement("div");
+
+avatar.style.width = "42px";
+avatar.style.height = "42px";
+avatar.style.borderRadius = "50%";
+avatar.style.overflow = "hidden";
+avatar.style.display = "flex";
+avatar.style.alignItems = "center";
+avatar.style.justifyContent = "center";
+avatar.style.backgroundColor = "#fce7eb";
+avatar.style.color = "#b42336";
+avatar.style.fontWeight = "bold";
+
+// Default initials
+const initials = (alumni.full_name || "A")
+    .split(" ")
+    .filter(Boolean)
+    .map(name => name.charAt(0))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+avatar.textContent = initials;
+
+// If profile photo exists
+if (alumni.profile_photo) {
+
+    const img = document.createElement("img");
+
+    img.src =
+        `http://127.0.0.1:5000/api/alumni/photo/${encodeURIComponent(alumni.profile_photo)}`;
+
+    img.alt = alumni.full_name + " Profile";
+
+    img.style.width = "100%";
+    img.style.height = "100%";
+    img.style.objectFit = "cover";
+
+    img.onerror = function () {
+        this.remove();
+        avatar.textContent = initials;
+    };
+
+    avatar.textContent = "";
+    avatar.appendChild(img);
+}
+
+profileCell.appendChild(avatar);
         const nameCell = document.createElement("td");
         nameCell.textContent = alumni.full_name || "-";
 
@@ -427,13 +528,14 @@ function displayAlumniRecords(alumniList) {
         actionCell.appendChild(viewButton);
 
         row.append(
-            nameCell,
-            emailCell,
-            courseCell,
-            batchCell,
-            statusCell,
-            actionCell
-        );
+    profileCell,
+    nameCell,
+    emailCell,
+    courseCell,
+    batchCell,
+    statusCell,
+    actionCell
+);
 
         alumniTableBody.appendChild(row);
         alumniRows.push(row);
@@ -558,7 +660,7 @@ async function initializeAlumniList() {
 
         alumniTableBody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align:center;">
+                <td colspan="7" style="text-align:center;">
                     Unable to initialize alumni filters.
                 </td>
             </tr>
@@ -859,7 +961,7 @@ async function loadVerificationRecords() {
 
         verificationTableBody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align:center;">
+                <td colspan="7" style="text-align:center;">
                     Loading records...
                 </td>
             </tr>

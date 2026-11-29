@@ -514,6 +514,7 @@ def get_verification_list():
                 c.course_name,
                 a.passing_year,
                 a.prn,
+                a.profile_photo,
                 a.verification_status
             FROM alumni a
             JOIN courses c ON a.course_id = c.course_id
@@ -532,7 +533,8 @@ def get_verification_list():
                     "course_name": row[3],
                     "passing_year": row[4],
                     "prn": row[5],
-                    "verification_status": row[6]
+                    "profile_photo": row[6],
+                    "verification_status": row[7]
                 }
                 for row in records
             ]

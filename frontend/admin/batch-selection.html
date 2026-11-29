@@ -63,6 +63,8 @@
                 </div> -->
                 <!-- ADMIN PROFILE SECTION -->
 
+
+<!-- ADMIN PROFILE SECTION -->
 <div class="admin-profile-container">
 
     <button class="admin-profile-button"
@@ -71,32 +73,29 @@
             aria-expanded="false"
             aria-controls="adminProfileDropdown">
 
-        <div class="admin-avatar">
-            AD
-        </div>
+        <div class="admin-avatar" id="adminTopAvatar">AD</div>
 
         <div class="admin-profile-heading">
-            <h4>Admin</h4>
-            <span>Administrator</span>
+            <h4 id="adminTopName">Admin</h4>
+            <span id="adminTopRole">Administrator</span>
         </div>
 
         <span class="profile-arrow">▼</span>
-
     </button>
 
     <!-- PROFILE DROPDOWN -->
-
     <div class="admin-profile-dropdown"
          id="adminProfileDropdown"
          hidden>
 
         <div class="profile-card-header">
 
-            <div class="admin-avatar large-avatar">AD</div>
+            <div class="admin-avatar large-avatar"
+                 id="adminDropdownAvatar">AD</div>
 
             <div>
-                <h3>Anjali Deore</h3>
-                <p>System Administrator</p>
+                <h3 id="adminDropdownName">Admin</h3>
+                <p id="adminDropdownRole">Administrator</p>
                 <span class="admin-role-badge">Admin Account</span>
             </div>
 
@@ -106,27 +105,28 @@
 
             <div class="profile-info-row">
                 <span class="profile-info-label">Full Name</span>
-                <strong>Anjali Deore</strong>
+                <strong id="adminFullName">-</strong>
             </div>
 
             <div class="profile-info-row">
                 <span class="profile-info-label">Email Address</span>
-                <strong>admin@campusconnect.com</strong>
+                <strong id="adminEmail">-</strong>
             </div>
 
             <div class="profile-info-row">
                 <span class="profile-info-label">Role</span>
-                <strong>Administrator</strong>
+                <strong id="adminRole">-</strong>
             </div>
 
             <div class="profile-info-row">
                 <span class="profile-info-label">Department</span>
-                <strong>Administration</strong>
+                <strong id="adminDepartment">-</strong>
             </div>
 
             <div class="profile-info-row">
                 <span class="profile-info-label">Account Status</span>
-                <strong class="account-active">Active</strong>
+                <strong class="account-active"
+                        id="adminAccountStatus">-</strong>
             </div>
 
         </div>
@@ -140,8 +140,8 @@
         </div>
 
     </div>
-
 </div>
+
             </div>
         </header>
 
