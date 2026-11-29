@@ -103,27 +103,64 @@
             </div>
 
 
-            <!-- PROFILE HEADER -->
-            <section class="dashboard-card profile-header">
+           
+<!-- PROFILE HEADER -->
+<section class="dashboard-card profile-header">
 
-                <div class="profile-avatar large-avatar" id="profileAvatar">
-                    A
-                </div>
+    <div class="profile-photo-wrapper">
 
-                <div class="profile-heading-info">
-                    <h2 id="profileDisplayName">Alumni Name</h2>
+        <!-- Default initials -->
+        <div class="profile-avatar large-avatar" id="profileAvatar">
+            A
+        </div>
 
-                    <p id="profileDisplayRole">
-                        Your professional designation
-                    </p>
+        <!-- Uploaded profile photo -->
+        <img
+            id="profilePhoto"
+            class="profile-photo-img"
+            src=""
+            alt="Alumni Profile Photo"
+            style="display: none;"
+        >
 
-                    <span class="verified-badge">
-                        ✓ Verified Alumni
-                    </span>
-                </div>
+    </div>
 
-            </section>
+    <div class="profile-heading-info">
 
+        <h2 id="profileDisplayName">Alumni Name</h2>
+
+        <p id="profileDisplayRole">
+            Your professional designation
+        </p>
+
+        <span class="verified-badge">
+            ✓ Verified Alumni
+        </span>
+
+        <div class="profile-photo-actions">
+    <input type="file" id="profilePhotoInput"
+           accept="image/png, image/jpeg, image/webp" hidden>
+
+    <button type="button" id="uploadPhotoBtn" class="btn-primary">
+        Upload Profile Photo
+    </button>
+
+    <button type="button" id="changePhotoBtn"
+            class="btn-secondary" style="display: none;">
+        Change Photo
+    </button>
+
+    <button type="button" id="removePhotoBtn"
+            class="btn-secondary" style="display: none;">
+        Remove Photo
+    </button>
+</div>
+
+        <small>Supported formats: JPG, PNG, WEBP</small>
+
+    </div>
+
+</section>
 
             <!-- PERSONAL AND ACADEMIC INFORMATION -->
             <section class="dashboard-card">

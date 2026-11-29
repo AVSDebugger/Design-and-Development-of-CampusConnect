@@ -902,3 +902,30 @@
         gap: 10px;
     }
 }
+/* Profile Photo */
+
+.profile-photo-wrapper {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    flex-shrink: 0;
+}
+
+.profile-photo-img {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #ffffff;
+}
+
+.profile-photo-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.profile-photo-actions button {
+    cursor: pointer;
+}

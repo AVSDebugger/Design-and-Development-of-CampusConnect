@@ -56,10 +56,23 @@ def alumni_login():
                 "message": "Invalid email or password"
             }), 401
 
-        if alumni[4] != "Verified":
+        # Check alumni verification status
+        if alumni[4] == "Pending":
             return jsonify({
                 "status": "error",
-                "message": "Your account is pending admin verification"
+                "message": "Your account is awaiting admin verification. You will be able to log in once your registration is approved."
+            }), 403
+
+        elif alumni[4] == "Rejected":
+            return jsonify({
+                "status": "error",
+                "message": "We regret to inform you that your registration request has been rejected. Please contact the administrator for further assistance."
+            }), 403
+
+        elif alumni[4] != "Verified":
+            return jsonify({
+                "status": "error",
+                "message": "Your account status could not be verified. Please contact the administrator."
             }), 403
 
         return jsonify({

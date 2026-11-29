@@ -1,37 +1,52 @@
 
-/* ==========================================
+/* =========================================
    CAMPUSCONNECT - ALUMNI PROFILE
-   Profile loading, editing and saving
+   MySQL API Integration
    Multiple Work Experience
-========================================== */
+========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
+
+    const API_URL = "http://127.0.0.1:5000/api/alumni/profile";
 
     const profileForm = document.getElementById("profileForm");
     const profileMessage = document.getElementById("profileMessage");
 
     const experienceList = document.getElementById("experienceList");
     const addExperienceBtn = document.getElementById("addExperienceBtn");
+    // Profile photo elements
+const profilePhoto = document.getElementById("profilePhoto");
+const profileAvatar = document.getElementById("profileAvatar");
+const profilePhotoInput = document.getElementById("profilePhotoInput");
+const uploadPhotoBtn = document.getElementById("uploadPhotoBtn");
+const changePhotoBtn = document.getElementById("changePhotoBtn");
+const removePhotoBtn = document.getElementById("removePhotoBtn");
 
-    const STORAGE_KEY = "campusconnectAlumniProfile";
+const PHOTO_API = "http://127.0.0.1:5000/api/alumni";
+
     const LOGIN_KEY = "campusconnectLoggedInAlumni";
 
     // Get logged-in alumni
-    let loggedInAlumni = JSON.parse(
-        localStorage.getItem(LOGIN_KEY)
-    );
+    let loggedInAlumni = null;
 
-    if (!loggedInAlumni || !loggedInAlumni.isLoggedIn) {
+    try {
+        loggedInAlumni = JSON.parse(
+            localStorage.getItem(LOGIN_KEY)
+        );
+    } catch (error) {
+        console.error("Login data error:", error);
+    }
+
+    if (!loggedInAlumni || !loggedInAlumni.isLoggedIn ||
+        !loggedInAlumni.alumni_id) {
         window.location.href = "login.html";
         return;
     }
 
-    // Get saved profile
-    let savedProfile = JSON.parse(
-        localStorage.getItem(STORAGE_KEY)
-    ) || {};
+    const alumniId = loggedInAlumni.alumni_id;
 
-    // Normal profile fields
+    let savedProfile = {};
+
     const fields = [
         "name",
         "email",
@@ -57,7 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .join("");
     }
 
-    // Update profile display
+    // Update profile header
     function updateProfileDisplay() {
 
         const name =
@@ -70,7 +85,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const designation =
             firstExperience.designation ||
-            savedProfile.designation ||
             "Alumni Member";
 
         const profileDisplayName =
@@ -108,7 +122,55 @@ document.addEventListener("DOMContentLoaded", function () {
             headerAvatar.textContent = getInitials(name);
         }
     }
+  function displayProfilePhoto(photoFilename) {
 
+    if (!profilePhoto || !profileAvatar) return;
+
+    if (!photoFilename) {
+        profilePhoto.removeAttribute("src");
+        profilePhoto.style.display = "none";
+        profileAvatar.style.display = "flex";
+
+        if (uploadPhotoBtn) uploadPhotoBtn.style.display = "inline-block";
+        if (changePhotoBtn) changePhotoBtn.style.display = "none";
+        
+        return;
+    }
+
+    const imageUrl =
+        `${PHOTO_API}/photo/${encodeURIComponent(photoFilename)}`;
+
+    // Prevent old image events from affecting the new image
+    profilePhoto.onload = null;
+    profilePhoto.onerror = null;
+
+    profilePhoto.style.display = "none";
+    profileAvatar.style.display = "flex";
+
+    profilePhoto.onload = function () {
+        profilePhoto.style.display = "block";
+        profileAvatar.style.display = "none";
+
+        if (uploadPhotoBtn) uploadPhotoBtn.style.display = "none";
+        if (changePhotoBtn) changePhotoBtn.style.display = "inline-block";
+        if (removePhotoBtn) removePhotoBtn.style.display = "inline-block";
+
+        console.log("Profile photo loaded:", imageUrl);
+    };
+
+    profilePhoto.onerror = function () {
+        console.error("Photo loading failed:", imageUrl);
+
+        profilePhoto.style.display = "none";
+        profileAvatar.style.display = "flex";
+
+        if (uploadPhotoBtn) uploadPhotoBtn.style.display = "inline-block";
+        if (changePhotoBtn) changePhotoBtn.style.display = "none";
+        if (removePhotoBtn) removePhotoBtn.style.display = "none";
+    };
+
+    profilePhoto.src = imageUrl;
+}
     // Show message
     function showMessage(message, type) {
 
@@ -118,14 +180,16 @@ document.addEventListener("DOMContentLoaded", function () {
         profileMessage.className = "form-message " + type;
     }
 
-    // Create experience card
+    // Get first experience card template
     const firstCard = experienceList?.querySelector(".experience-card");
 
+    // Create experience card
     function createExperienceCard(data = {}) {
+
+        if (!firstCard) return null;
 
         const card = firstCard.cloneNode(true);
 
-        // Clear and fill experience fields
         card.querySelectorAll("[data-field]").forEach(function (input) {
 
             const field = input.dataset.field;
@@ -135,50 +199,56 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 input.value = data[field] || "";
             }
-
         });
 
         // Add remove button
         const header = card.querySelector(".experience-card-header");
 
-        const removeBtn = document.createElement("button");
-        removeBtn.type = "button";
-        removeBtn.className = "remove-experience";
-        removeBtn.textContent = "Remove";
+        if (header) {
 
-        header.appendChild(removeBtn);
+            const removeBtn = document.createElement("button");
 
-        updateExperienceCard(card);
+            removeBtn.type = "button";
+            removeBtn.className = "remove-experience";
+            removeBtn.textContent = "Remove";
+
+            header.appendChild(removeBtn);
+        }
+
+        updateExperienceCard();
 
         return card;
     }
 
-    // Update experience card heading and date
-    function updateExperienceCard(card) {
+    // Update experience card heading and dates
+    function updateExperienceCard() {
+
+        if (!experienceList) return;
 
         const cards = experienceList.querySelectorAll(".experience-card");
 
-        cards.forEach(function (item, index) {
+        cards.forEach(function (card, index) {
 
-            const heading = item.querySelector("h3");
+            const heading = card.querySelector("h3");
 
             if (heading) {
                 heading.textContent = "Experience " + (index + 1);
             }
 
             const currentCheckbox =
-                item.querySelector('[data-field="current"]');
+                card.querySelector('[data-field="current"]');
 
             const endDate =
-                item.querySelector('[data-field="endDate"]');
+                card.querySelector('[data-field="endDate"]');
 
             if (currentCheckbox && endDate) {
+
                 endDate.disabled = currentCheckbox.checked;
+
                 if (currentCheckbox.checked) {
                     endDate.value = "";
                 }
             }
-
         });
     }
 
@@ -189,9 +259,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const newCard = createExperienceCard();
 
-            experienceList.appendChild(newCard);
-
-            updateExperienceCard(newCard);
+            if (newCard) {
+                experienceList.appendChild(newCard);
+                updateExperienceCard();
+            }
         });
 
         // Remove experience
@@ -203,9 +274,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     experienceList.querySelectorAll(".experience-card");
 
                 if (cards.length > 1) {
+
                     event.target.closest(".experience-card").remove();
+
                     updateExperienceCard();
+
                 } else {
+
                     showMessage(
                         "At least one experience section is required.",
                         "error"
@@ -214,7 +289,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
 
-        // Current working checkbox
+        // Currently working checkbox
         experienceList.addEventListener("change", function (event) {
 
             if (event.target.dataset.field === "current") {
@@ -227,6 +302,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function collectExperiences() {
 
         const experiences = [];
+
+        if (!experienceList) return experiences;
 
         experienceList.querySelectorAll(".experience-card").forEach(
             function (card) {
@@ -258,7 +335,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return experiences;
     }
 
-    // Load experience details
+    // Load work experiences into form
     function loadExperiences() {
 
         if (!experienceList || !firstCard) return;
@@ -270,45 +347,80 @@ document.addEventListener("DOMContentLoaded", function () {
         if (experiences.length > 0) {
 
             experiences.forEach(function (experience) {
-                experienceList.appendChild(
-                    createExperienceCard(experience)
-                );
+
+                const card = createExperienceCard(experience);
+
+                if (card) {
+                    experienceList.appendChild(card);
+                }
             });
 
         } else {
 
-            // Support old saved profile data
-            const oldExperience = {
-                company: savedProfile.organization || "",
-                designation: savedProfile.designation || "",
-                description: savedProfile.experience || ""
-            };
+            const card = createExperienceCard();
 
-            experienceList.appendChild(
-                createExperienceCard(oldExperience)
-            );
+            if (card) {
+                experienceList.appendChild(card);
+            }
         }
 
         updateExperienceCard();
     }
 
-    // Load normal profile fields
-    function loadProfile() {
+    // Display profile information
+    function loadProfileFields() {
+
+        if (!profileForm) return;
 
         fields.forEach(function (field) {
 
             const input = profileForm.elements[field];
 
             if (input) {
-                input.value =
-                    savedProfile[field] ??
-                    loggedInAlumni[field] ??
-                    "";
+                input.value = savedProfile[field] ?? "";
             }
         });
 
         loadExperiences();
         updateProfileDisplay();
+    }
+
+    // Fetch profile from MySQL
+    async function loadProfile() {
+
+        showMessage("Loading your profile...", "success");
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/${alumniId}`
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to load profile."
+                );
+            }
+
+            savedProfile = result.profile;
+
+            loadProfileFields();
+
+            displayProfilePhoto(savedProfile.profile_photo);
+
+            showMessage("Profile loaded successfully.", "success");
+
+        } catch (error) {
+
+            console.error("Profile Loading Error:", error);
+
+            showMessage(
+                error.message || "Unable to connect to server.",
+                "error"
+            );
+        }
     }
 
     // Validate profile
@@ -325,15 +437,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return "Please enter a valid email address.";
         }
 
-        if (
-            data.phone &&
-            !/^[6-9]\d{9}$/.test(data.phone.trim())
-        ) {
+        if (!/^[6-9]\d{9}$/.test(data.phone.trim())) {
             return "Please enter a valid 10-digit mobile number.";
         }
 
         if (
-            data.passingYear &&
             !/^(19|20)\d{2}$/.test(data.passingYear.trim())
         ) {
             return "Please enter a valid passing year.";
@@ -342,14 +450,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return null;
     }
 
-    // Save profile
+    // Save profile to MySQL
     if (profileForm) {
 
-        profileForm.addEventListener("submit", function (event) {
+        profileForm.addEventListener("submit", async function (event) {
 
             event.preventDefault();
 
             const formData = new FormData(profileForm);
+
             const updatedProfile = {};
 
             fields.forEach(function (field) {
@@ -358,7 +467,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     (formData.get(field) || "").toString().trim();
             });
 
-            // Validate profile
             const error = validateProfile(updatedProfile);
 
             if (error) {
@@ -366,66 +474,236 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Collect multiple work experiences
             const workExperiences = collectExperiences();
 
-            // Save profile details
-            savedProfile = {
-                ...savedProfile,
-                ...updatedProfile,
-                workExperiences: workExperiences,
-
-                // Keep old fields for compatibility
-                designation: workExperiences[0]?.designation || "",
-                organization: workExperiences[0]?.company || "",
-                experience: workExperiences[0]?.description || "",
-
-                updatedAt: new Date().toISOString()
-            };
-
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(savedProfile)
+            const submitButton = profileForm.querySelector(
+                'button[type="submit"], input[type="submit"]'
             );
 
-            // Update logged-in alumni
-            loggedInAlumni = {
-                ...loggedInAlumni,
-                name: updatedProfile.name,
-                email: updatedProfile.email,
-                course: updatedProfile.course,
-                passingYear: updatedProfile.passingYear
-            };
+            if (submitButton) {
+                submitButton.disabled = true;
+            }
 
-            localStorage.setItem(
-                LOGIN_KEY,
-                JSON.stringify(loggedInAlumni)
+            showMessage("Saving your profile...", "success");
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/${alumniId}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            ...updatedProfile,
+                            workExperiences: workExperiences
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Profile update failed."
+                    );
+                }
+
+                // Update local profile after successful database save
+                savedProfile = {
+    ...savedProfile,
+    ...updatedProfile,
+    alumni_id: alumniId,
+    workExperiences: workExperiences
+};
+
+                // Update login information
+                loggedInAlumni = {
+                    ...loggedInAlumni,
+                    name: updatedProfile.name,
+                    email: updatedProfile.email,
+                    course: updatedProfile.course,
+                    passingYear: updatedProfile.passingYear
+                };
+
+                localStorage.setItem(
+                    LOGIN_KEY,
+                    JSON.stringify(loggedInAlumni)
+                );
+
+                updateProfileDisplay();
+
+                showMessage(
+                    result.message || "Your profile has been updated successfully!",
+                    "success"
+                );
+
+            } catch (error) {
+
+                console.error("Profile Save Error:", error);
+
+                showMessage(
+                    error.message || "Unable to save profile.",
+                    "error"
+                );
+
+            } finally {
+
+                if (submitButton) {
+                    submitButton.disabled = false;
+                }
+            }
+        });
+    }
+
+    // Reset form using latest database information
+    if (profileForm) {
+
+        profileForm.addEventListener("reset", function (event) {
+
+            event.preventDefault();
+
+            loadProfile();
+        });
+    }
+    // Open photo selector
+if (uploadPhotoBtn && profilePhotoInput) {
+
+    uploadPhotoBtn.addEventListener("click", function () {
+        profilePhotoInput.click();
+    });
+}
+
+if (changePhotoBtn && profilePhotoInput) {
+
+    changePhotoBtn.addEventListener("click", function () {
+        profilePhotoInput.click();
+    });
+}
+// Remove profile photo
+if (removePhotoBtn) {
+
+    removePhotoBtn.addEventListener("click", async function () {
+
+        const confirmRemove = confirm(
+            "Are you sure you want to remove your profile photo?"
+        );
+
+        if (!confirmRemove) return;
+
+        try {
+
+            const response = await fetch(
+                `${PHOTO_API}/remove-photo/${alumniId}`,
+                {
+                    method: "POST"
+                }
             );
 
-            updateProfileDisplay();
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to remove photo."
+                );
+            }
+
+            savedProfile.profile_photo = "";
+
+            displayProfilePhoto("");
 
             showMessage(
-                "Your profile has been updated successfully!",
+                "Profile photo removed successfully!",
                 "success"
             );
 
-        });
+        } catch (error) {
 
-    }
+            console.error("Remove Photo Error:", error);
 
-    // Reset form and reload saved information
-    if (profileForm) {
+            showMessage(error.message, "error");
+        }
+    });
+}
 
-        profileForm.addEventListener("reset", function () {
 
-            setTimeout(function () {
-                loadProfile();
-                showMessage("", "");
-            }, 0);
+// Upload selected profile photo
+if (profilePhotoInput) {
 
-        });
-    }
+    profilePhotoInput.addEventListener("change", async function () {
 
+        const file = profilePhotoInput.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            showMessage("Please select JPG, PNG or WEBP image.", "error");
+            profilePhotoInput.value = "";
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            showMessage("Photo size must be less than 2 MB.", "error");
+            profilePhotoInput.value = "";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("photo", file);
+
+        showMessage("Uploading profile photo...", "success");
+
+        try {
+
+            const response = await fetch(
+                `${PHOTO_API}/upload-photo/${alumniId}`,
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Photo upload failed.");
+            }
+
+            // Save the returned filename in the current profile object
+            const filename = result.photo_url.split("/").pop();
+
+            savedProfile.profile_photo = filename;
+
+        // Display the newly uploaded image
+            displayProfilePhoto(filename);
+
+            showMessage(
+                "Profile photo uploaded successfully!",
+                "success"
+            );
+
+        } catch (error) {
+
+            console.error("Photo Upload Error:", error);
+
+            showMessage(
+                error.message || "Unable to upload photo.",
+                "error"
+            );
+
+        } finally {
+
+            profilePhotoInput.value = "";
+        }
+    });
+}
     // Load profile when page opens
     loadProfile();
 
