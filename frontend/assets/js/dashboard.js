@@ -14,6 +14,61 @@ if (!adminSession) {
     loadDashboardData();
 }
 
+// ==================================
+// LOAD LOGGED-IN ADMIN PROFILE
+// ==================================
+
+function loadAdminProfile() {
+
+    try {
+
+        const admin = JSON.parse(adminSession);
+
+        const fullName = admin.name || "Admin";
+        const email = admin.email || "-";
+        const role = admin.role || "Admin";
+        const department = admin.department || "-";
+        const accountStatus = admin.account_status || "-";
+
+        // Generate Initials
+        const initials = fullName
+            .split(" ")
+            .filter(Boolean)
+            .map(part => part.charAt(0))
+            .slice(0, 2)
+            .join("")
+            .toUpperCase();
+
+        // Top Profile Button
+        document.getElementById("adminTopName").textContent = fullName;
+        document.getElementById("adminTopRole").textContent = role;
+        document.getElementById("adminTopAvatar").textContent = initials;
+
+        // Dropdown Header
+        document.getElementById("adminDropdownName").textContent = fullName;
+        document.getElementById("adminDropdownRole").textContent = role;
+        document.getElementById("adminDropdownAvatar").textContent = initials;
+
+        // Profile Details
+        document.getElementById("adminFullName").textContent = fullName;
+        document.getElementById("adminEmail").textContent = email;
+        document.getElementById("adminRole").textContent = role;
+        document.getElementById("adminDepartment").textContent = department;
+        document.getElementById("adminAccountStatus").textContent = accountStatus;
+
+    } catch (error) {
+
+        console.error("Admin Profile Error:", error);
+
+    }
+
+}
+
+if (adminSession) {
+    loadAdminProfile();
+}
+
+
 
 // ==================================
 // LOAD DASHBOARD DATA FROM API

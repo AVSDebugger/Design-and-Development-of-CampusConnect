@@ -57,73 +57,407 @@ if (menuToggle && sidebar) {
 }
 
 
-// 5. COURSE SELECTION
+// // 5. COURSE SELECTION
 
-document.querySelectorAll(".select-course").forEach(button => {
-    button.addEventListener("click", function () {
-        const selectedCourse = this.dataset.course;
+// document.querySelectorAll(".select-course").forEach(button => {
+//     button.addEventListener("click", function () {
+//         const selectedCourse = this.dataset.course;
 
-        sessionStorage.setItem("selectedCourse", selectedCourse);
+//         sessionStorage.setItem("selectedCourse", selectedCourse);
 
-        window.location.href = "batch-selection.html";
-    });
-});
-
-
-// 6. DISPLAY SELECTED COURSE
-
-const selectedCourseElement = document.getElementById("selectedCourse");
-
-if (selectedCourseElement) {
-    const course = sessionStorage.getItem("selectedCourse");
-
-    selectedCourseElement.textContent = course
-        ? `Selected Course: ${course}. Choose a passing year to view alumni.`
-        : "No course selected. You can choose a course first.";
-}
+//         window.location.href = "batch-selection.html";
+//     });
+// });
 
 
-// 7. BATCH SELECTION
+// 5. COURSE SELECTION - MYSQL API
 
-document.querySelectorAll(".batch-card").forEach(button => {
-    button.addEventListener("click", function () {
-        const selectedYear = this.dataset.year;
-        const selectedCourse = sessionStorage.getItem("selectedCourse");
+const courseGrid = document.getElementById("courseGrid");
 
-        if (!selectedCourse) {
-            alert("Please select a course first.");
-            window.location.href = "course-selection.html";
+async function loadCourses() {
+
+    if (!courseGrid) return;
+
+    try {
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/admin/courses"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error("Unable to load courses");
+        }
+
+        courseGrid.innerHTML = "";
+
+        if (!data.courses || data.courses.length === 0) {
+            courseGrid.innerHTML = "<p>No courses available.</p>";
             return;
         }
 
+        data.courses.forEach(course => {
+
+            const card = document.createElement("div");
+            card.className = "course-card";
+
+            const icon = document.createElement("div");
+            icon.className = "course-icon blue";
+            icon.textContent = "🎓";
+
+            const tag = document.createElement("span");
+            tag.className = "course-tag";
+            tag.textContent = "Academic Course";
+
+            const heading = document.createElement("h3");
+            heading.textContent = course.course_name;
+
+            const description = document.createElement("p");
+            description.textContent = "Select this course to view its alumni batches.";
+
+            const button = document.createElement("button");
+            button.className = "primary-btn select-course";
+            button.textContent = "Select Course →";
+
+            button.dataset.courseId = course.course_id;
+            button.dataset.courseName = course.course_name;
+
+            card.append(icon, tag, heading, description, button);
+            courseGrid.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Course API Error:", error);
+        courseGrid.innerHTML = "<p>Unable to load courses.</p>";
+    }
+}
+
+if (courseGrid) {
+
+    loadCourses();
+
+    courseGrid.addEventListener("click", function(event) {
+
+        const button = event.target.closest(".select-course");
+
+        if (!button) return;
+
+        sessionStorage.setItem(
+            "selectedCourseId",
+            button.dataset.courseId
+        );
+
+        sessionStorage.setItem(
+            "selectedCourse",
+            button.dataset.courseName
+        );
+
+        window.location.href = "batch-selection.html";
+    });
+}
+
+
+// 7. BATCH SELECTION - MYSQL API
+
+const batchGrid = document.getElementById("batchGrid");
+const selectedCourseElement = document.getElementById("selectedCourse");
+
+async function loadBatches() {
+
+    if (!batchGrid) return;
+
+    const courseId = sessionStorage.getItem("selectedCourseId");
+    const courseName = sessionStorage.getItem("selectedCourse");
+
+    if (!courseId || !courseName) {
+        alert("Please select a course first.");
+        window.location.replace("course-selection.html");
+        return;
+    }
+
+    selectedCourseElement.textContent =
+        `Selected Course: ${courseName} | Choose a passing year.`;
+
+    try {
+
+        const response = await fetch(
+            `http://127.0.0.1:5000/api/admin/batches/${courseId}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error("Unable to load batches");
+        }
+
+        batchGrid.innerHTML = "";
+
+        if (!data.batches || data.batches.length === 0) {
+            batchGrid.innerHTML = "<p>No batches available for this course.</p>";
+            return;
+        }
+
+        data.batches.forEach(batch => {
+
+            const button = document.createElement("button");
+            button.className = "batch-card";
+
+            button.dataset.year = batch.passing_year;
+            button.dataset.batchId = batch.batch_id;
+
+            button.innerHTML = `
+                <span class="batch-icon">🎓</span>
+                <h2>${batch.passing_year}</h2>
+                <p>Passing Year</p>
+                <span class="batch-arrow">View Alumni →</span>
+            `;
+
+            batchGrid.appendChild(button);
+        });
+
+    } catch (error) {
+
+        console.error("Batch API Error:", error);
+
+        batchGrid.innerHTML =
+            "<p>Unable to load batches. Please try again.</p>";
+    }
+}
+
+if (batchGrid) {
+
+    loadBatches();
+
+    batchGrid.addEventListener("click", function(event) {
+
+        const button = event.target.closest(".batch-card");
+
+        if (!button) return;
+
+        const selectedYear = button.dataset.year;
+        const selectedCourse = sessionStorage.getItem("selectedCourse");
+
         sessionStorage.setItem("selectedBatch", selectedYear);
+        sessionStorage.setItem("selectedBatchId", button.dataset.batchId);
 
         window.location.href =
             `alumni-list.html?course=${encodeURIComponent(selectedCourse)}&batch=${encodeURIComponent(selectedYear)}`;
     });
-});
+}
 
 
-// 8. ALUMNI SEARCH AND FILTERS
+
+// =========================================
+// 8. ALUMNI LIST - DYNAMIC MYSQL FILTERS
+// =========================================
 
 const searchInput = document.getElementById("alumniSearch");
 const courseFilter = document.getElementById("courseFilter");
 const batchFilter = document.getElementById("batchFilter");
 const statusFilter = document.getElementById("statusFilter");
 
-const alumniRows = document.querySelectorAll("#alumniTableBody tr");
+const alumniTableBody = document.getElementById("alumniTableBody");
+const recordCount = document.getElementById("recordCount");
+const noResults = document.getElementById("noResults");
 
+let alumniRows = [];
+let courseList = [];
+
+// LOAD COURSES FROM DATABASE
+async function loadCourseFilters() {
+
+    const response = await fetch(
+        "http://127.0.0.1:5000/api/admin/courses"
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.status !== "success") {
+        throw new Error("Unable to load courses");
+    }
+
+    courseList = data.courses || [];
+
+    courseFilter.innerHTML = '<option value="">All Courses</option>';
+
+    courseList.forEach(course => {
+
+        const option = document.createElement("option");
+
+        option.value = course.course_name;
+        option.textContent = course.course_name;
+
+        courseFilter.appendChild(option);
+    });
+}
+
+
+// LOAD BATCHES ACCORDING TO SELECTED COURSE
+async function loadBatchFilters(courseName) {
+
+    batchFilter.innerHTML = '<option value="">All Batches</option>';
+
+    if (!courseName) return;
+
+    const selectedCourse = courseList.find(
+        course => course.course_name === courseName
+    );
+
+    if (!selectedCourse) return;
+
+    const response = await fetch(
+        `http://127.0.0.1:5000/api/admin/batches/${selectedCourse.course_id}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || data.status !== "success") {
+        throw new Error("Unable to load batches");
+    }
+
+    data.batches.forEach(batch => {
+
+        const option = document.createElement("option");
+
+        option.value = String(batch.passing_year);
+        option.textContent = batch.passing_year;
+
+        batchFilter.appendChild(option);
+    });
+}
+
+
+// LOAD ALUMNI RECORDS FROM DATABASE
+async function loadAlumniRecords() {
+
+    if (!alumniTableBody) return;
+
+    try {
+
+        alumniTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    Loading alumni records...
+                </td>
+            </tr>
+        `;
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/admin/verification"
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error("Unable to load alumni");
+        }
+
+        displayAlumniRecords(data.alumni || []);
+
+    } catch (error) {
+
+        console.error("Alumni List API Error:", error);
+
+        alumniTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    Unable to load alumni records.
+                </td>
+            </tr>
+        `;
+
+        recordCount.textContent = "0 Alumni Records";
+    }
+}
+
+
+// DISPLAY ALUMNI RECORDS
+function displayAlumniRecords(alumniList) {
+
+    alumniTableBody.innerHTML = "";
+    alumniRows = [];
+
+    alumniList.forEach(function(alumni) {
+
+        const row = document.createElement("tr");
+
+        row.dataset.name = alumni.full_name || "";
+        row.dataset.email = alumni.email || "";
+        row.dataset.course = alumni.course_name || "";
+        row.dataset.batch = String(alumni.passing_year || "");
+        row.dataset.status = alumni.verification_status || "";
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = alumni.full_name || "-";
+
+        const emailCell = document.createElement("td");
+        emailCell.textContent = alumni.email || "-";
+
+        const courseCell = document.createElement("td");
+        courseCell.textContent = alumni.course_name || "-";
+
+        const batchCell = document.createElement("td");
+        batchCell.textContent = alumni.passing_year || "-";
+
+        const statusCell = document.createElement("td");
+        const statusBadge = document.createElement("span");
+
+        statusBadge.className =
+            "status " + (alumni.verification_status || "").toLowerCase();
+
+        statusBadge.textContent =
+            alumni.verification_status || "-";
+
+        statusCell.appendChild(statusBadge);
+
+        const actionCell = document.createElement("td");
+
+        const viewButton = document.createElement("button");
+
+        viewButton.textContent = "View Profile";
+        viewButton.className = "small-action view-profile";
+
+        viewButton.addEventListener("click", function() {
+
+            window.location.href =
+                `view-profile.html?id=${alumni.alumni_id}`;
+
+        });
+
+        actionCell.appendChild(viewButton);
+
+        row.append(
+            nameCell,
+            emailCell,
+            courseCell,
+            batchCell,
+            statusCell,
+            actionCell
+        );
+
+        alumniTableBody.appendChild(row);
+        alumniRows.push(row);
+
+    });
+
+    filterAlumni();
+}
+
+
+// FILTER ALUMNI
 function filterAlumni() {
-    const search = searchInput?.value.toLowerCase() || "";
-    const course = courseFilter?.value || "";
-    const batch = batchFilter?.value || "";
-    const status = statusFilter?.value || "";
+
+    const search = searchInput.value.toLowerCase().trim();
+    const course = courseFilter.value;
+    const batch = batchFilter.value;
+    const status = statusFilter.value;
 
     let visibleCount = 0;
 
     alumniRows.forEach(row => {
-        const name = (row.dataset.name || "").toLowerCase();
-        const email = (row.dataset.email || "").toLowerCase();
+
+        const name = row.dataset.name.toLowerCase();
+        const email = row.dataset.email.toLowerCase();
 
         const matchesSearch =
             name.includes(search) || email.includes(search);
@@ -150,41 +484,94 @@ function filterAlumni() {
         }
     });
 
-    const countElement = document.getElementById("recordCount");
-    const noResults = document.getElementById("noResults");
+    recordCount.textContent =
+        `${visibleCount} Alumni Records`;
 
-    if (countElement) {
-        countElement.textContent = `${visibleCount} Alumni Records`;
+    noResults.hidden = visibleCount !== 0;
+}
+
+
+// COURSE CHANGE EVENT
+if (courseFilter) {
+
+    courseFilter.addEventListener("change", async function() {
+
+        try {
+
+            await loadBatchFilters(this.value);
+
+            batchFilter.value = "";
+
+            filterAlumni();
+
+        } catch (error) {
+
+            console.error("Batch Filter Error:", error);
+        }
+    });
+}
+
+
+// OTHER FILTER EVENTS
+if (searchInput) {
+    searchInput.addEventListener("input", filterAlumni);
+}
+
+if (batchFilter) {
+    batchFilter.addEventListener("change", filterAlumni);
+}
+
+if (statusFilter) {
+    statusFilter.addEventListener("change", filterAlumni);
+}
+
+
+// INITIALIZE ALUMNI LIST
+async function initializeAlumniList() {
+
+    try {
+
+        // Read course and batch from URL
+        const params = new URLSearchParams(window.location.search);
+
+        const selectedCourse = params.get("course") || "";
+        const selectedBatch = params.get("batch") || "";
+
+        // Load database courses
+        await loadCourseFilters();
+
+        // Select course from URL
+        courseFilter.value = selectedCourse;
+
+        // Load batches for selected course
+        await loadBatchFilters(courseFilter.value);
+
+        // Select batch from URL if available
+        batchFilter.value = selectedBatch;
+
+        // Load alumni records
+        await loadAlumniRecords();
+
+    } catch (error) {
+
+        console.error("Alumni List Initialization Error:", error);
+
+        alumniTableBody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align:center;">
+                    Unable to initialize alumni filters.
+                </td>
+            </tr>
+        `;
     }
-
-    if (noResults) {
-        noResults.hidden = visibleCount !== 0;
-    }
 }
 
-[searchInput, courseFilter, batchFilter, statusFilter].forEach(element => {
-    if (element) {
-        element.addEventListener("input", filterAlumni);
-        element.addEventListener("change", filterAlumni);
-    }
-});
 
-
-// 9. APPLY COURSE AND BATCH FILTERS FROM URL
-
-const query = new URLSearchParams(window.location.search);
-
-if (courseFilter && query.get("course")) {
-    courseFilter.value = query.get("course");
+// START ONLY ON ALUMNI LIST PAGE
+if (alumniTableBody) {
+    initializeAlumniList();
 }
 
-if (batchFilter && query.get("batch")) {
-    batchFilter.value = query.get("batch");
-}
-
-if (searchInput || courseFilter || batchFilter || statusFilter) {
-    filterAlumni();
-}
 
 
 // 10. ALUMNI PROFILE DATA
@@ -316,107 +703,139 @@ document.querySelectorAll(".view-profile").forEach(button => {
 });
 
 
-// 12. DISPLAY SELECTED ALUMNI PROFILE
 
-const selectedAlumni = sessionStorage.getItem("selectedAlumni");
+// =========================================
+// 12. DISPLAY ALUMNI PROFILE - MYSQL API
+// =========================================
 
-if (document.getElementById("profileName")) {
-    if (selectedAlumni) {
-        const alumni = JSON.parse(selectedAlumni);
+async function loadAlumniProfile() {
+
+    if (!document.getElementById("profileName")) return;
+
+    const profileId =
+        new URLSearchParams(window.location.search).get("id");
+
+    if (!profileId) {
+        alert("Alumni ID not found.");
+        window.location.replace("alumni-list.html");
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `http://127.0.0.1:5000/api/alumni/profile/${profileId}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to load profile");
+        }
+
+        const alumni = data.profile;
 
         const setText = (id, value) => {
             const element = document.getElementById(id);
 
             if (element) {
-                element.textContent = value ?? "";
+                element.textContent = value ?? "-";
             }
         };
 
         setText("profileName", alumni.name);
         setText("profileCourse", alumni.course);
+        // Display actual verification status
+const statusElement = document.getElementById("profileStatus");
+
+if (statusElement) {
+    const status = alumni.verification_status || "Pending";
+
+    statusElement.textContent = status;
+    statusElement.className = "status " + status.toLowerCase();
+}
+
         setText(
             "profileInitials",
-            alumni.name.split(" ").map(n => n[0]).join("")
+            alumni.name
+                .split(" ")
+                .map(n => n[0])
+                .join("")
         );
-        setText("profileStatus", alumni.status);
 
         setText("detailName", alumni.name);
         setText("detailEmail", alumni.email);
         setText("detailPhone", alumni.phone);
         setText("detailLocation", alumni.location);
         setText("detailCourse", alumni.course);
-        setText("detailBatch", alumni.batch);
-        setText("detailCollege", alumni.college);
+        setText("detailBatch", alumni.passingYear);
+        setText("detailId", "CC-" + alumni.alumni_id);
+        setText("detailPRN", alumni.prn);
 
-        const profileId = new URLSearchParams(location.search).get("id");
-        setText("detailId", "CC-" + (profileId || ""));
+        // Display work experiences
+        const experienceContainer =
+            document.getElementById("alumniExperiences");
 
-       
-const experienceContainer =
-    document.getElementById("alumniExperiences");
+        if (experienceContainer) {
 
-if (experienceContainer) {
+            experienceContainer.innerHTML = "";
 
-    const experiences = alumni.workExperiences || [];
+            const experiences = alumni.workExperiences || [];
 
-    experienceContainer.innerHTML = "";
+            if (experiences.length > 0) {
 
-    if (experiences.length > 0) {
+                experiences.forEach((exp, index) => {
 
-        experiences.forEach(function (exp, index) {
+                    const card = document.createElement("div");
+                    card.className = "experience-card";
 
-            const card = document.createElement("div");
-            card.className = "experience-card";
+                    const heading = document.createElement("h4");
+                    heading.textContent = "Experience " + (index + 1);
 
-            const heading = document.createElement("h4");
-            heading.textContent = "Experience " + (index + 1);
+                    card.appendChild(heading);
 
-            const details = [
-                ["Company", exp.company],
-                ["Designation", exp.designation],
-                ["Employment Type", exp.employmentType],
-                ["Start Date", exp.startDate],
-                ["End Date", exp.current ? "Present" : exp.endDate],
-                ["Description", exp.description]
-            ];
+                    const details = [
+                        ["Company", exp.company],
+                        ["Designation", exp.designation],
+                        ["Employment Type", exp.employmentType],
+                        ["Start Date", exp.startDate],
+                        ["End Date", exp.current ? "Present" : exp.endDate],
+                        ["Description", exp.description]
+                    ];
 
-            card.appendChild(heading);
+                    details.forEach(([label, value]) => {
 
-            details.forEach(function ([label, value]) {
+                        if (value) {
+                            const item = document.createElement("p");
+                            item.textContent = label + ": " + value;
+                            card.appendChild(item);
+                        }
 
-                if (value) {
-                    const item = document.createElement("p");
-                    item.textContent = label + ": " + value;
-                    card.appendChild(item);
-                }
+                    });
 
-            });
+                    experienceContainer.appendChild(card);
 
-            experienceContainer.appendChild(card);
+                });
 
-        });
+            } else {
 
-    } else {
+                experienceContainer.textContent =
+                    "No work experience available.";
 
-        experienceContainer.textContent =
-            "No work experience available.";
-
-    }
-}
-
-
-        const statusElement = document.getElementById("profileStatus");
-
-        if (statusElement) {
-            statusElement.className =
-                "status " + alumni.status.toLowerCase();
+            }
         }
 
-    } else {
-        alert("No alumni profile selected.");
-        window.location.replace("alumni-list.html");
+    } catch (error) {
+
+        console.error("Profile API Error:", error);
+        alert("Unable to load alumni profile. Please try again.");
+
     }
 }
+
+// Load profile only on View Profile page
+loadAlumniProfile();
+
 
 
 
@@ -485,7 +904,7 @@ function displayVerificationRecords(alumniList) {
 
         verificationTableBody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align:center;">
+                <td colspan="7" style="text-align:center;">
                     No alumni registrations found.
                 </td>
             </tr>
@@ -506,7 +925,8 @@ function displayVerificationRecords(alumniList) {
             alumni.full_name,
             alumni.email,
             alumni.course_name,
-            alumni.passing_year
+            alumni.passing_year,
+            alumni.prn
         ];
 
         values.forEach(function (value) {

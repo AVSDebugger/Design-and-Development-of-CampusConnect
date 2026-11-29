@@ -7,6 +7,7 @@ from email_service import send_otp_email
 
 admin_bp = Blueprint("admin", __name__)
 
+
 @admin_bp.route("/api/admin/login", methods=["POST"])
 def admin_login():
 
@@ -19,7 +20,12 @@ def admin_login():
     cursor = connection.cursor()
 
     cursor.execute(
-        "SELECT admin_id, full_name, email, password_hash FROM admins WHERE email = %s",
+        """
+        SELECT admin_id, full_name, email, password_hash,
+       role, department, account_status
+FROM admins
+WHERE email = %s
+        """,
         (email,)
     )
 
@@ -29,17 +35,21 @@ def admin_login():
     connection.close()
 
     if admin and check_password_hash(admin[3], password):
-        return jsonify({
-            "message": "Login Successful!",
-            "status": "success",
-            "admin_id": admin[0],
-            "name": admin[1]
-        }), 200
-
+       return jsonify({
+    "message": "Login Successful!",
+    "status": "success",
+    "admin_id": admin[0],
+    "name": admin[1],
+    "email": admin[2],
+    "role": admin[4],
+    "department": admin[5],
+    "account_status": admin[6]
+}), 200
     return jsonify({
         "message": "Invalid email or password",
         "status": "error"
     }), 401
+
 @admin_bp.route("/api/admin/courses", methods=["GET"])
 def get_courses():
 
@@ -503,6 +513,7 @@ def get_verification_list():
                 a.email,
                 c.course_name,
                 a.passing_year,
+                a.prn,
                 a.verification_status
             FROM alumni a
             JOIN courses c ON a.course_id = c.course_id
@@ -520,7 +531,8 @@ def get_verification_list():
                     "email": row[2],
                     "course_name": row[3],
                     "passing_year": row[4],
-                    "verification_status": row[5]
+                    "prn": row[5],
+                    "verification_status": row[6]
                 }
                 for row in records
             ]

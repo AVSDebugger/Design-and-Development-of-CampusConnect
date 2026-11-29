@@ -59,13 +59,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            const adminData = {
-                admin_id: data.admin_id,
-                name: data.name,
-                email: email,
-                isLoggedIn: true
-            };
-
+           const adminData = {
+    admin_id: data.admin_id,
+    name: data.name,
+    email: data.email,
+    role: data.role,
+    department: data.department,
+    account_status: data.account_status,
+    isLoggedIn: true
+};
             if (rememberMe) {
                 localStorage.setItem(
                     "campusAdmin",

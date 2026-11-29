@@ -177,7 +177,8 @@ def get_alumni_profile(alumni_id):
                 a.prn,
                 a.skills,
                 a.bio,
-                a.profile_photo
+                a.profile_photo,
+                a.verification_status
             FROM alumni a
             JOIN courses c ON a.course_id = c.course_id
             WHERE a.alumni_id = %s
@@ -235,6 +236,7 @@ def get_alumni_profile(alumni_id):
                 "skills": row[8] or "",
                 "bio": row[9] or "",
                 "profile_photo": row[10] or "",
+                "verification_status": row[11],
                 "workExperiences": work_experiences
             }
         }), 200
