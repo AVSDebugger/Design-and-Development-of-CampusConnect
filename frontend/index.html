@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampusConnect | Home</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #f7f8fc;
+            color: #172554;
+        }
+
+        /* HEADER */
+
+        header {
+            background: #142f50;
+            color: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-box {
+            background: white;
+            color: #b42336;
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .logo h2 {
+            font-size: 24px;
+            letter-spacing: 0.3px;
+        }
+
+        .logo h2 span {
+            color: #e5a1a8;
+        }
+
+        .header-text {
+            color: #dbeafe;
+            font-size: 14px;
+        }
+
+        /* HERO */
+
+        .hero {
+            text-align: center;
+            padding: 85px 20px 65px;
+            background:
+                radial-gradient(circle at top right,
+                rgba(180,35,54,0.09), transparent 35%),
+                linear-gradient(135deg, #eef3fb, #ffffff);
+        }
+
+        .hero-label {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 30px;
+            background: #fcebed;
+            color: #a51e32;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 22px;
+        }
+
+        .hero h1 {
+            font-size: 43px;
+            color: #142f50;
+            margin-bottom: 18px;
+            line-height: 1.2;
+        }
+
+        .hero h1 span {
+            color: #b42336;
+        }
+
+        .hero p {
+            max-width: 650px;
+            margin: auto;
+            color: #64748b;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        /* PORTAL SECTION */
+
+        .portal-section {
+            padding: 35px 8% 85px;
+            text-align: center;
+        }
+
+        .section-heading {
+            margin-bottom: 35px;
+        }
+
+        .section-heading h2 {
+            font-size: 27px;
+            color: #142f50;
+            margin-bottom: 10px;
+        }
+
+        .section-heading p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .portals {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .portal-card {
+            background: white;
+            width: 340px;
+            padding: 38px 30px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid #e5eaf2;
+            box-shadow: 0 8px 30px rgba(20,47,80,0.07);
+            transition: 0.3s ease;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-9px);
+            box-shadow: 0 15px 35px rgba(20,47,80,0.14);
+        }
+
+        .portal-icon {
+            width: 75px;
+            height: 75px;
+            margin: 0 auto 22px;
+            border-radius: 18px;
+            display: grid;
+            place-items: center;
+            font-size: 35px;
+        }
+
+        .admin .portal-icon {
+            background: #e9eff9;
+        }
+
+        .alumni .portal-icon {
+            background: #fcebed;
+        }
+
+        .portal-card h3 {
+            font-size: 23px;
+            margin-bottom: 13px;
+            color: #142f50;
+        }
+
+        .portal-card p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.8;
+            min-height: 75px;
+            margin-bottom: 25px;
+        }
+
+        .portal-card a {
+            display: block;
+            text-decoration: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .admin a {
+            background: #173b65;
+        }
+
+        .admin a:hover {
+            background: #0d2542;
+        }
+
+        .alumni a {
+            background: #b42336;
+        }
+
+        .alumni a:hover {
+            background: #8f192b;
+        }
+
+        /* FOOTER */
+
+        footer {
+            background: #142f50;
+            color: #dbeafe;
+            padding: 23px 15px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        footer span {
+            color: #e5a1a8;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 768px) {
+
+            header {
+                padding: 17px 5%;
+            }
+
+            .hero {
+                padding: 65px 20px 45px;
+            }
+
+            .hero h1 {
+                font-size: 32px;
+            }
+
+            .portal-section {
+                padding: 30px 6% 60px;
+            }
+        }
+
+        @media(max-width: 480px) {
+
+            header {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .logo h2 {
+                font-size: 21px;
+            }
+
+            .header-text {
+                font-size: 12px;
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+
+            .hero p {
+                font-size: 14px;
+            }
+
+            .portal-card {
+                width: 100%;
+                padding: 30px 22px;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <div class="logo">
+            <div class="logo-box">CC</div>
+
+            <h2>Campus<span>Connect</span></h2>
+        </div>
+
+        <div class="header-text">
+            Connecting Alumni & Institution
+        </div>
+
+    </header>
+
+
+    <!-- HERO SECTION -->
+
+    <section class="hero">
+
+        <div class="hero-label">
+            WELCOME TO CAMPUSCONNECT
+        </div>
+
+        <h1>
+            Connecting People,<br>
+            <span>Building Relationships.</span>
+        </h1>
+
+        <p>
+            Stay connected with your institution, explore alumni
+            networks, discover opportunities and strengthen
+            meaningful connections.
+        </p>
+
+    </section>
+
+
+    <!-- PORTAL SECTION -->
+
+    <section class="portal-section">
+
+        <div class="section-heading">
+
+            <h2>Choose Your Portal</h2>
+
+            <p>
+                Select your account type to continue.
+            </p>
+
+        </div>
+
+
+        <div class="portals">
+
+            <!-- ADMIN PORTAL -->
+
+            <div class="portal-card admin">
+
+                <div class="portal-icon">
+                    🛡️
+                </div>
+
+                <h3>Admin Portal</h3>
+
+                <p>
+                    Access administrative features, manage alumni
+                    records, organize batches and oversee
+                    institutional activities.
+                </p>
+
+                <a href="admin/login.html">
+                    Admin Login &nbsp; →
+                </a>
+
+            </div>
+
+
+            <!-- ALUMNI PORTAL -->
+
+            <div class="portal-card alumni">
+
+                <div class="portal-icon">
+                    🎓
+                </div>
+
+                <h3>Alumni Portal</h3>
+
+                <p>
+                    Connect with your alumni community, update
+                    your profile, explore college events and
+                    stay connected with your institution.
+                </p>
+
+                <a href="alumni/login.html">
+                    Alumni Login &nbsp; →
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            © 2026 <span>CampusConnect</span>.
+            All Rights Reserved.
+        </p>
+
+    </footer>
+
+</body>
+</html>
