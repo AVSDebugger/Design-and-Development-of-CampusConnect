@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Events | CampusConnect</title>
+
+    <link rel="stylesheet" href="../assets/css/alumni.css">
+    <link rel="stylesheet" href="../assets/css/alumni-dashboard.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-logo">CC</span>
+                <span>CampusConnect</span>
+            </div>
+
+            <p class="menu-heading">ADMIN MENU</p>
+            <nav class="sidebar-menu">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="events.html" class="active">Events & Reunions</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <small>ADMIN PANEL</small>
+                    <h3>Manage Events & Reunions</h3>
+                </div>
+            </header>
+
+            <div class="dashboard-content">
+                <section class="page-heading">
+                    <h1>Manage Events</h1>
+                    <p>Create and manage events for alumni.</p>
+                </section>
+
+                <section class="dashboard-card">
+                    <h2>Create New Event</h2>
+
+                    <form id="eventForm">
+                        <label for="title">Event Title</label>
+                        <input id="title" name="title" required>
+
+                        <label for="description">Description</label>
+                        <textarea id="description" name="description"></textarea>
+
+                        <label for="event_date">Event Date</label>
+                        <input id="event_date" name="event_date" type="date" required>
+
+                        <label for="event_time">Event Time</label>
+                        <input id="event_time" name="event_time" type="time" required>
+
+                        <label for="venue">Venue</label>
+                        <input id="venue" name="venue" required>
+
+                        <label for="registration_deadline">Registration Deadline</label>
+                        <input id="registration_deadline" name="registration_deadline" type="date" required>
+
+                        <label for="capacity">Capacity</label>
+                        <input id="capacity" name="capacity" type="number" min="1" required>
+
+                        <button type="submit">Create Event</button>
+                    </form>
+
+                    <p id="eventMessage"></p>
+                </section>
+
+                <section class="dashboard-card">
+                    <h2>Existing Events</h2>
+                    <div id="eventsList">Loading events...</div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script src="../assets/js/admin-events.js"></script>
+</body>
+</html>

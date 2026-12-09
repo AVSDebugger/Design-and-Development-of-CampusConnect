@@ -281,12 +281,13 @@ if (menuToggle && sidebar) {
 function navigateToPage(page) {
 
     const pages = {
-        alumni: "alumni-list.html",
-        verification: "verification.html",
-        courses: "course-selection.html",
-        batches: "batch-selection.html",
-        settings: "#"
-    };
+    alumni: "alumni-list.html",
+    events: "events.html",
+    verification: "verification.html",
+    courses: "course-selection.html",
+    batches: "batch-selection.html",
+    settings: "#"
+};
 
     if (pages[page] && pages[page] !== "#") {
 
